@@ -75,15 +75,21 @@ main(){
 
         log "Grabbing apex certs"
         cp $APEX_CERT_DIR/* $MODDIR$SYS_CERT_DIR
-        mount -t tmpfs tmpfs $SYS_CERT_DIR
-        cp $MODDIR$SYS_CERT_DIR/* $SYS_CERT_DIR/
 
-        # Fix permissions
- 	    chown root:root $SYS_CERT_DIR/*
-        chmod 644 $SYS_CERT_DIR/*
-        chcon u:object_r:system_security_cacerts_file:s0 $SYS_CERT_DIR/*
+        # Abort if staging dir is empty — mounting tmpfs would wipe the system trust store
+        if ! ls "$MODDIR$SYS_CERT_DIR"/* >/dev/null 2>&1; then
+            log "ERROR: $MODDIR$SYS_CERT_DIR is empty after collecting certs; skipping tmpfs mount and zygote injection"
+        else
+            mount -t tmpfs tmpfs $SYS_CERT_DIR
+            cp $MODDIR$SYS_CERT_DIR/* $SYS_CERT_DIR/
 
-        monitor_zygote
+            # Fix permissions
+            chown root:root $SYS_CERT_DIR/*
+            chmod 644 $SYS_CERT_DIR/*
+            chcon u:object_r:system_security_cacerts_file:s0 $SYS_CERT_DIR/*
+
+            monitor_zygote
+        fi
     else
         # /system certs are automatically mounted by Magisk due to collection in post-fs-data
 	    log "No conscrypt"
