@@ -23,6 +23,8 @@ collect_user_certs(){
             done
         fi
     done
+
+    USER_CERT_COUNT=$(find $MODDIR$SYS_CERT_DIR -maxdepth 1 -type f | wc -l)
 }
 
 main(){
@@ -33,5 +35,11 @@ main(){
 
     log "Grabbing /system certs"
     cp $SYS_CERT_DIR/* $MODDIR$SYS_CERT_DIR
+
+    STAGING_TOTAL=$(find $MODDIR$SYS_CERT_DIR -maxdepth 1 -type f | wc -l)
+    if [ "$USER_CERT_COUNT" -eq 0 ]; then
+        log "WARNING: No user certificates found. Please install user certificates in system settings first."
+    fi
+    log "Summary: user certs=${USER_CERT_COUNT}, staging total (user+system)=${STAGING_TOTAL}"
 }
 main
