@@ -28,7 +28,7 @@ monitor_zygote(){
         for zp in $zygote_pids; do
 
             # if our bind isn’t present, re-apply it
-            if ! has_mount "$pid"; then
+            if ! has_mount "$zp"; then
 
                 # Get active children
                 children=$(echo "$zp" | xargs -n1 ps -o pid -P  | grep -v PID)
@@ -36,7 +36,7 @@ monitor_zygote(){
                 # Fallback for old Android ps (columns: USER PID PPID ...):
                 if [ -z "$children" ]; then
                     children=$(ps \
-                    | awk -v PPID=$zp '$3==PPID { print $2 }')
+                    | awk -v PPID=$zp ‘$3==PPID { print $2 }’)
                 fi
 
                 # After a crash, zygote is a bit unstable, so waiting to settle.
@@ -48,13 +48,16 @@ monitor_zygote(){
                 log "Injecting into zygote ($zp)"
                 /system/bin/nsenter --mount=/proc/$zp/ns/mnt -- /bin/mount --rbind $SYS_CERT_DIR $APEX_CERT_DIR
 
-
+                injected=0
                 for pid in $children; do
                     if ! has_mount "$pid"; then
                         log "  Injecting into child $pid"
                         /system/bin/nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --rbind $SYS_CERT_DIR $APEX_CERT_DIR
+                        injected=$((injected + 1))
                     fi
                 done
+
+                log "Injection complete: zygote=$zp injected_children=$injected"
             fi
         done
         sleep 5
