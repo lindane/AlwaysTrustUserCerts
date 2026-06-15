@@ -182,7 +182,7 @@ fi
 # Remove stuffs that don't belong to modules
 rm -rf \
 $MODPATH/system/placeholder $MODPATH/customize.sh \
-$MODPATH/README.md $MODPATH/.git* 2>/dev/null
+$MODPATH/README.md $MODPATH/.git* $MODPATH/log.txt 2>/dev/null
 
 #############
 # Finalizing
