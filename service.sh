@@ -73,17 +73,30 @@ main(){
     # In conscrypt mode, copy conscrypt certs and inject into zygote
     if [ -d "/apex/com.android.conscrypt/cacerts/" ]; then
 
-        log "Grabbing apex certs"
-        cp $APEX_CERT_DIR/* $MODDIR$SYS_CERT_DIR
-        mount -t tmpfs tmpfs $SYS_CERT_DIR
-        cp $MODDIR$SYS_CERT_DIR/* $SYS_CERT_DIR/
+        # Ensure staging dir has at least one certificate before mounting tmpfs
+        has_certs=false
+        for f in $MODDIR$SYS_CERT_DIR/*; do
+            if [ -f "$f" ]; then
+                has_certs=true
+                break
+            fi
+        done
 
-        # Fix permissions
- 	    chown root:root $SYS_CERT_DIR/*
-        chmod 644 $SYS_CERT_DIR/*
-        chcon u:object_r:system_security_cacerts_file:s0 $SYS_CERT_DIR/*
+        if [ "$has_certs" = false ]; then
+            log "ERROR: staging dir $MODDIR$SYS_CERT_DIR is empty — skipping tmpfs mount and zygote injection"
+        else
+            log "Grabbing apex certs"
+            cp $APEX_CERT_DIR/* $MODDIR$SYS_CERT_DIR
+            mount -t tmpfs tmpfs $SYS_CERT_DIR
+            cp $MODDIR$SYS_CERT_DIR/* $SYS_CERT_DIR/
 
-        monitor_zygote
+            # Fix permissions
+     	    chown root:root $SYS_CERT_DIR/*
+            chmod 644 $SYS_CERT_DIR/*
+            chcon u:object_r:system_security_cacerts_file:s0 $SYS_CERT_DIR/*
+
+            monitor_zygote
+        fi
     else
         # /system certs are automatically mounted by Magisk due to collection in post-fs-data
 	    log "No conscrypt"
